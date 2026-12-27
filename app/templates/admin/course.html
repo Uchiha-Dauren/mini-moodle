@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% block title %}{{ course.name }} · Дәптер{% endblock %}
+{% block content %}
+<div class="head"><a class="back" href="/admin/courses">Пәндер</a><h1>{{ course.name }}</h1></div>
+<form class="box grid" method="post">
+  <h2>Пән параметрлері</h2>{{ m.token(csrf) }}
+  {% include "admin/_course_fields.html" %}
+  <button>Сақтау</button>
+</form>
+<form class="box grid" method="post" action="/admin/courses/{{ course.id }}/activities">
+  <h2>Тапсырма қосу</h2>{{ m.token(csrf) }}
+  <label>Атауы <input name="title" maxlength="200" required></label>
+  <label>Түрі <select name="kind">{% for k, v in KINDS.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></label>
+  <label>Апта <select name="week">{% for w in plan %}<option>{{ w.number }}</option>{% endfor %}</select></label>
+  <label>Мерзімі <input type="date" name="due"></label>
+  <label>Максимум балл <input type="number" name="max_score" min="1" max="1000" value="100" required></label>
+  <label class="wide">Сипаттамасы <textarea name="description" rows="3"></textarea></label>
+  <button>Қосу</button>
+</form>
+<h2>Апталық жоспар</h2>
+<form id="topics" method="post" action="/admin/courses/{{ course.id }}/topics">{{ m.token(csrf) }}</form>
+<ol class="weeks">
+  {% for w in plan %}
+  <li><div class="num">{{ w.number }}<small>апта</small></div><div>
+    <input form="topics" name="topic_{{ w.number }}" value="{{ w.topic }}" maxlength="200" placeholder="Апта тақырыбы" aria-label="{{ w.number }}-апта тақырыбы">
+    {% for a in w.activities %}
+    <div class="task">{{ m.kind(a) }}<span>{{ a.title }} <small class="muted">{{ a.due|day }}, {{ a.max_score }} балл</small></span>
+      <form method="post" action="/admin/activities/{{ a.id }}/delete" onsubmit="return confirm('Тапсырма, жіберілген жұмыстар және бағалар бірге өшеді. Жалғастырамыз ба?')">{{ m.token(csrf) }}<button class="link">Өшіру</button></form></div>
+    {% endfor %}
+  </div></li>
+  {% endfor %}
+</ol>
+<button form="topics">Тақырыптарды сақтау</button>
+{% endblock %}

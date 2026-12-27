@@ -1,0 +1,6 @@
+<label>Пән аты <input name="name" value="{{ course.name if course else '' }}" maxlength="120" required></label>
+<label>Мұғалім <select name="teacher_id" required><option value="">Таңдаңыз</option>{% for t in teachers %}<option value="{{ t.id }}" {% if course and course.teacher_id == t.id %}selected{% endif %}>{{ t.full_name }}</option>{% endfor %}</select></label>
+<label>Апта саны <input name="weeks" type="number" min="1" max="30" value="{{ course.weeks if course else 10 }}" required></label>
+<fieldset class="checks"><legend>Топтар</legend>
+  {% for g in groups %}<label><input type="checkbox" name="groups" value="{{ g.id }}" {% if course and g in course.groups %}checked{% endif %}> {{ g.name }}</label>{% else %}<span class="muted">Топ әлі жоқ.</span>{% endfor %}
+</fieldset>

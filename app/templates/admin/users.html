@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% block title %}Қолданушылар · Дәптер{% endblock %}
+{% block content %}
+{% set old = old or {} %}
+<div class="head"><h1>Қолданушылар</h1></div>
+{% if issued %}
+<section class="issued" role="status">
+  <h2>{{ issued.name }}</h2>
+  <p>Логин: <code>{{ issued.login }}</code> Құпия сөз: <code>{{ issued.password }}</code></p>
+  <p class="muted">Қазір көшіріп алыңыз: құпия сөз қайта көрсетілмейді.</p>
+</section>
+{% endif %}
+<form class="box grid" method="post" action="/admin/users">
+  <h2>Жаңа қолданушы</h2>
+  {% if error %}<p class="flash error" role="alert">{{ error }}</p>{% endif %}
+  {{ m.token(csrf) }}
+  <label>Аты-жөні <input name="full_name" value="{{ old.full_name or '' }}" required></label>
+  <label>Логин <input name="login" value="{{ old.login or '' }}" autocomplete="off" autocapitalize="none" required></label>
+  <label>Құпия сөз <input name="password" autocomplete="off" placeholder="Бос болса, өзі жасалады"></label>
+  <label>Рөлі <select name="role">{% for k, v in ROLES.items() %}<option value="{{ k }}" {% if old.role == k %}selected{% endif %}>{{ v }}</option>{% endfor %}</select></label>
+  <label>Тобы (студентке) <select name="group_id"><option value="">Таңдалмаған</option>{% for g in groups %}<option value="{{ g.id }}" {% if old.group_id == g.id|string %}selected{% endif %}>{{ g.name }}</option>{% endfor %}</select></label>
+  <button>Қосу</button>
+</form>
+{% for role, label in [('student', 'Студенттер'), ('teacher', 'Мұғалімдер'), ('admin', 'Админдер')] %}
+<h2>{{ label }}</h2>
+<div class="scroll"><table>
+  <thead><tr><th>Аты-жөні</th><th>Логин</th>{% if role == 'student' %}<th>Тобы</th>{% endif %}<th></th></tr></thead>
+  <tbody>{% for p in people if p.role == role %}
+  <tr class="{{ '' if p.active else 'off' }}"><td>{{ p.full_name }}{% if not p.active %} <span class="state overdue">бұғатталған</span>{% endif %}</td><td><code>{{ p.login }}</code></td>
+    {% if role == 'student' %}<td><form class="row" method="post" action="/admin/users/{{ p.id }}/group">{{ m.token(csrf) }}
+      <select name="group_id" aria-label="{{ p.full_name }}, тобы" onchange="this.form.submit()">{% for g in groups %}<option value="{{ g.id }}" {% if g.id == p.group_id %}selected{% endif %}>{{ g.name }}</option>{% endfor %}</select><noscript><button>Сақтау</button></noscript></form></td>{% endif %}
+    <td><div class="row end">
+      <form method="post" action="/admin/users/{{ p.id }}/reset" onsubmit="return confirm('Жаңа құпия сөз жасалсын ба? Ескісі істемей қалады.')">{{ m.token(csrf) }}<button class="link">Жаңа құпия сөз</button></form>
+      {% if p.id != user.id %}<form method="post" action="/admin/users/{{ p.id }}/toggle">{{ m.token(csrf) }}<button class="link">{{ 'Бұғаттау' if p.active else 'Ашу' }}</button></form>{% endif %}
+    </div></td></tr>
+  {% else %}<tr><td colspan="4" class="muted">Әзірге ешкім жоқ.</td></tr>{% endfor %}</tbody>
+</table></div>
+{% endfor %}
+{% endblock %}

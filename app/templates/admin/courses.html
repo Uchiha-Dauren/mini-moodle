@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% block title %}Пәндер · Дәптер{% endblock %}
+{% block content %}
+<div class="head"><h1>Пәндер</h1></div>
+<form class="box grid" method="post">
+  <h2>Жаңа пән</h2>{{ m.token(csrf) }}
+  {% set course = None %}{% include "admin/_course_fields.html" %}
+  <button>Ашу</button>
+</form>
+<div class="cards">
+  {% for c in courses %}
+  <a class="card" href="/admin/courses/{{ c.id }}"><h3>{{ c.name }}</h3><p class="muted">{{ c.teacher.full_name }}</p>
+    <p>{{ c.groups|map(attribute='name')|join(', ') or 'Топ қосылмаған' }} · {{ c.activities|length }} тапсырма</p></a>
+  {% else %}<p class="muted">Пән әлі жоқ.</p>{% endfor %}
+</div>
+{% endblock %}

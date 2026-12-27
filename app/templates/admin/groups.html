@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% block title %}Топтар · Дәптер{% endblock %}
+{% block content %}
+<div class="head"><h1>Топтар</h1></div>
+<form class="inline" method="post">{{ m.token(csrf) }}
+  <label>Жаңа топ <input name="name" placeholder="SE-2503" maxlength="50" required></label><button>Қосу</button>
+</form>
+<div class="scroll"><table>
+  <thead><tr><th>Топ</th><th class="n">Студент</th><th>Пәндері</th></tr></thead>
+  <tbody>{% for g in groups %}<tr><td><strong>{{ g.name }}</strong></td><td class="n">{{ g.students|length }}</td><td>{{ g.courses|map(attribute='name')|join(', ') or '-' }}</td></tr>
+  {% else %}<tr><td colspan="3" class="muted">Топ әлі жоқ. Алдымен бір топ қосыңыз.</td></tr>{% endfor %}</tbody>
+</table></div>
+{% endblock %}
