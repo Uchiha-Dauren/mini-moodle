@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Кіру · Дәптер{% endblock %}
+{% block main_class %}login{% endblock %}
+{% block content %}
+<form class="sheet" method="post" action="/login">
+  <h1>Дәптер</h1>
+  <p class="muted">Оқу порталы</p>
+  {% if error %}<p class="flash error" role="alert">{{ error }}</p>{% endif %}
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <label>Логин <input name="login" value="{{ login or '' }}" autocomplete="username" autocapitalize="none" required autofocus></label>
+  <label>Құпия сөз <input name="password" type="password" autocomplete="current-password" required></label>
+  <button>Кіру</button>
+</form>
+{% endblock %}

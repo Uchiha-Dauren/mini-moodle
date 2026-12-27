@@ -1,0 +1,42 @@
+{% macro token(csrf) %}<input type="hidden" name="csrf" value="{{ csrf }}">{% endmacro %}
+
+{% macro kind(a) %}<span class="kind {{ a.kind }}">{{ KINDS[a.kind] }}</span>{% endmacro %}
+
+{% macro tabs(base, current, group=None) %}
+<nav class="tabs">
+  {% for key, label in [('plan', 'Жоспар'), ('activities', 'Activities'), ('grades', 'Grades'), ('attendance', 'Attendance')] %}
+  <a href="{{ base }}?tab={{ key }}{% if group %}&group={{ group.id }}{% endif %}" {% if key == current %}aria-current="page"{% endif %}>{{ label }}</a>
+  {% endfor %}
+</nav>
+{% endmacro %}
+
+{% macro groups(items, current, query) %}
+{% if items|length > 1 %}
+<div class="chips">
+  {% for g in items %}<a href="?{{ query }}group={{ g.id }}" {% if g == current %}aria-current="true"{% endif %}>{{ g.name }}</a>{% endfor %}
+</div>
+{% endif %}
+{% endmacro %}
+
+{% macro weeks(plan, prefix) %}
+<ol class="weeks">
+  {% for w in plan %}
+  <li>
+    <div class="num">{{ w.number }}<small>апта</small></div>
+    <div>
+      <h3>{{ w.topic or 'Тақырып әлі жазылмаған' }}</h3>
+      {% for a in w.activities %}
+      <a class="task" href="{{ prefix }}{{ a.id }}">{{ kind(a) }}<span>{{ a.title }}</span><time>{% if a.due %}{{ a.due|day }} дейін{% endif %}</time></a>
+      {% endfor %}
+    </div>
+  </li>
+  {% endfor %}
+</ol>
+{% endmacro %}
+
+{% macro state(work, a, today) %}
+{% if work and work.score is not none %}<span class="score">{{ work.score|num }}<small>/{{ a.max_score }}</small></span>
+{% elif work and work.submitted_at %}<span class="state sent">{{ 'Кеш жіберілді' if work.is_late else 'Жіберілді' }}</span>
+{% elif a.due and a.due < today %}<span class="state overdue">Мерзімі өтті</span>
+{% else %}<span class="state">Күтілуде</span>{% endif %}
+{% endmacro %}
