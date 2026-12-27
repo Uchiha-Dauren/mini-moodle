@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% block title %}Менің пәндерім · Дәптер{% endblock %}
+{% block content %}
+<div class="head">
+  <h1>{{ user.full_name }}</h1>
+  <p class="muted">Тобы: <strong>{{ user.group.name if user.group else 'тағайындалмаған' }}</strong></p>
+</div>
+<h2>Пәндер</h2>
+<div class="cards">
+  {% for c in cards %}
+  <a class="card" href="/student/courses/{{ c.course.id }}">
+    <h3>{{ c.course.name }}</h3>
+    <p class="muted">{{ c.course.teacher.full_name }}</p>
+    <dl>
+      <div><dt>Орташа баға</dt><dd class="red">{{ c.average|num }}</dd></div>
+      <div><dt>Қатысу</dt><dd>{{ '-' if c.attendance is none else c.attendance ~ '%' }}</dd></div>
+    </dl>
+  </a>
+  {% else %}<p class="muted">Сіздің тобыңызға пән әлі қосылмаған.</p>{% endfor %}
+</div>
+<h2>Жақын мерзімдер</h2>
+{% for a in upcoming %}
+<a class="task" href="/student/activities/{{ a.id }}">{{ m.kind(a) }}<span>{{ a.title }} <small class="muted">{{ a.course.name }}</small></span><time>{{ a.due|day }} дейін</time></a>
+{% else %}<p class="muted">Тапсырылмаған жұмыс жоқ.</p>{% endfor %}
+{% endblock %}

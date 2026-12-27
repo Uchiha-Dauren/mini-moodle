@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% block title %}{{ activity.title }} · Дәптер{% endblock %}
+{% block content %}
+<div class="head">
+  <a class="back" href="/student/courses/{{ course.id }}?tab=activities">{{ course.name }}</a>
+  <h1>{{ activity.title }}</h1>
+  <p class="muted">{{ m.kind(activity) }} {{ activity.week }}-апта · мерзімі: {{ activity.due|day }} · {{ m.state(work, activity, today) }}</p>
+</div>
+<p class="prose">{{ activity.description or 'Сипаттама жоқ.' }}</p>
+
+{% if work and work.submitted_at %}
+<section class="box">
+  <h2>Менің жұмысым</h2>
+  <p class="muted">Жіберілді: {{ work.submitted_at.strftime('%d.%m.%Y %H:%M') }}</p>
+  {% if work.text %}<p class="prose">{{ work.text }}</p>{% endif %}
+  {% if work.file_name %}<p><a href="/student/activities/{{ activity.id }}/file">{{ work.file_name }}</a></p>{% endif %}
+</section>
+{% endif %}
+{% if work and work.comment %}<section class="box"><h2>Мұғалімнің пікірі</h2><p class="prose">{{ work.comment }}</p></section>{% endif %}
+
+{% if not work or work.score is none %}
+<form class="box" method="post" enctype="multipart/form-data">
+  <h2>{{ 'Жұмысты қайта жіберу' if work and work.submitted_at else 'Жұмысты жіберу' }}</h2>
+  {{ m.token(csrf) }}
+  <label>Файл (10 МБ-қа дейін) <input type="file" name="file"></label>
+  <label>Жауап немесе сілтеме <textarea name="text" rows="5">{{ work.text if work else '' }}</textarea></label>
+  <button>Жіберу</button>
+</form>
+{% endif %}
+{% endblock %}

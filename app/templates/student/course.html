@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% block title %}{{ course.name }} · Дәптер{% endblock %}
+{% block content %}
+<div class="head">
+  <a class="back" href="/student">Пәндер</a>
+  <h1>{{ course.name }}</h1>
+  <p class="muted">Мұғалім: <strong>{{ course.teacher.full_name }}</strong></p>
+</div>
+{{ m.tabs('/student/courses/' ~ course.id, tab) }}
+
+{% if tab == 'plan' %}
+{{ m.weeks(plan, '/student/activities/') }}
+
+{% elif tab == 'activities' %}
+{% for a in course.activities %}
+<a class="task" href="/student/activities/{{ a.id }}">{{ m.kind(a) }}<span>{{ a.title }} <small class="muted">{{ a.week }}-апта, {{ a.due|day }}</small></span>{{ m.state(works.get(a.id), a, today) }}</a>
+{% else %}<p class="muted">Тапсырма әлі жоқ.</p>{% endfor %}
+
+{% elif tab == 'grades' %}
+<div class="scroll"><table>
+  <thead><tr><th>Тапсырма</th><th>Апта</th><th class="n">Баға</th><th>Пікір</th></tr></thead>
+  <tbody>
+  {% for a in course.activities %}{% set w = works.get(a.id) %}
+  <tr><td><a href="/student/activities/{{ a.id }}">{{ a.title }}</a></td><td>{{ a.week }}</td>
+    <td class="n">{% if w and w.score is not none %}<span class="score">{{ w.score|num }}<small>/{{ a.max_score }}</small></span>{% else %}-{% endif %}</td>
+    <td>{{ w.comment if w else '' }}</td></tr>
+  {% endfor %}
+  </tbody>
+  <tfoot><tr><th colspan="2">Орташа, %</th><td class="n"><span class="score">{{ average|num }}</span></td><td></td></tr></tfoot>
+</table></div>
+
+{% else %}
+<p>Жалпы қатысу: <strong>{{ '-' if percent is none else percent ~ '%' }}</strong></p>
+<div class="scroll"><table>
+  <thead><tr><th>Күні</th><th>Белгі</th></tr></thead>
+  <tbody>{% for x in marks %}<tr><td>{{ x.lesson.day|day }}</td><td><span class="mark {{ x.status }}">{{ STATUSES[x.status] }}</span></td></tr>
+  {% else %}<tr><td colspan="2" class="muted">Мұғалім әлі белгі қоймаған.</td></tr>{% endfor %}</tbody>
+</table></div>
+{% endif %}
+{% endblock %}
