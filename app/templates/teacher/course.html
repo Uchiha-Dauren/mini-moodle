@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% block title %}{{ course.name }} · Дәптер{% endblock %}
+{% block content %}
+<div class="head">
+  <a class="back" href="/teacher">Пәндер</a>
+  <h1>{{ course.name }}</h1>
+  <p class="muted">{{ course.groups|map(attribute='name')|join(', ') or 'Топ қосылмаған' }}</p>
+</div>
+{{ m.tabs('/teacher/courses/' ~ course.id, tab, group) }}
+
+{% if tab == 'plan' %}
+{{ m.weeks(plan, '/teacher/activities/') }}
+
+{% elif tab == 'activities' %}
+{% for a in course.activities %}
+<a class="task" href="/teacher/activities/{{ a.id }}{% if group %}?group={{ group.id }}{% endif %}">{{ m.kind(a) }}<span>{{ a.title }} <small class="muted">{{ a.week }}-апта, {{ a.due|day }}</small></span>
+  {% set waiting = a.works|selectattr('submitted_at')|selectattr('score', 'none')|list|length %}
+  {% if waiting %}<span class="state sent">{{ waiting }} жұмыс күтіп тұр</span>{% endif %}</a>
+{% else %}<p class="muted">Тапсырма әлі жоқ. Оны админ қосады.</p>{% endfor %}
+
+{% elif tab == 'grades' %}
+{{ m.groups(course.groups, group, 'tab=grades&') }}
+<p class="muted">Баға қою үшін бағандағы тапсырманы басыңыз.</p>
+<div class="scroll"><table class="matrix">
+  <thead><tr><th>Студент</th>
+    {% for a in course.activities %}<th class="n"><a href="/teacher/activities/{{ a.id }}?group={{ group.id if group else '' }}" title="{{ a.title }}">{{ a.week }}-апта<br><small>{{ KINDS[a.kind] }}</small></a></th>{% endfor %}
+    <th class="n">Орташа, %</th></tr></thead>
+  <tbody>{% for s in students %}<tr><td>{{ s.full_name }}</td>
+    {% for a in course.activities %}{% set w = works.get((s.id, a.id)) %}<td class="n">{% if w and w.score is not none %}<span class="score">{{ w.score|num }}</span>{% elif w and w.submitted_at %}<span class="state sent">жұмыс бар</span>{% else %}-{% endif %}</td>{% endfor %}
+    <td class="n"><strong>{{ averages[s.id]|num }}</strong></td></tr>
+  {% else %}<tr><td colspan="99" class="muted">Бұл топта студент жоқ.</td></tr>{% endfor %}</tbody>
+</table></div>
+
+{% else %}
+{{ m.groups(course.groups, group, 'tab=attendance&') }}
+{% if students %}
+<form class="inline" method="get">
+  <input type="hidden" name="tab" value="attendance"><input type="hidden" name="group" value="{{ group.id }}">
+  <label>Сабақ күні <input type="date" name="day" value="{{ day }}" max="{{ today }}" required></label>
+  <button class="quiet">Ашу</button>
+</form>
+<form method="post" action="/teacher/courses/{{ course.id }}/attendance">
+  {{ m.token(csrf) }}
+  <input type="hidden" name="group" value="{{ group.id }}"><input type="hidden" name="day" value="{{ day }}">
+  <h2>{{ group.name }}, {{ day|day }}{% if not current %} <small class="muted">әлі белгіленбеген</small>{% endif %}</h2>
+  <div class="roll">
+  {% for s in students %}
+  {% set old = marks.get((s.id, current.id)) if current else None %}
+  <fieldset><legend>{{ s.full_name }}</legend>
+    {% for key, label in STATUSES.items() %}<label class="pick {{ key }}"><input type="radio" name="status_{{ s.id }}" value="{{ key }}" {% if (old.status if old else 'present') == key %}checked{% endif %}><span>{{ label }}</span></label>{% endfor %}
+  </fieldset>
+  {% endfor %}
+  </div>
+  <button>Қатысуды сақтау</button>
+</form>
+{% if lessons %}
+<h2>Журнал</h2>
+<div class="scroll"><table class="matrix">
+  <thead><tr><th>Студент</th>{% for x in lessons %}<th class="n"><a href="?tab=attendance&group={{ group.id }}&day={{ x.day }}">{{ x.day.strftime('%d.%m') }}</a></th>{% endfor %}<th class="n">%</th></tr></thead>
+  <tbody>{% for s in students %}<tr><td>{{ s.full_name }}</td>
+    {% for x in lessons %}{% set mk = marks.get((s.id, x.id)) %}<td class="n">{% if mk %}<span class="mark {{ mk.status }}" title="{{ STATUSES[mk.status] }}">{{ {'present': '+', 'late': 'К', 'absent': 'Ж'}[mk.status] }}</span>{% else %}·{% endif %}</td>{% endfor %}
+    <td class="n"><strong>{{ '-' if percents[s.id] is none else percents[s.id] }}</strong></td></tr>{% endfor %}</tbody>
+</table></div>
+<p class="muted">+ қатысты, К кешікті, Ж қатыспады</p>
+{% endif %}
+{% else %}<p class="muted">Бұл топта студент жоқ.</p>{% endif %}
+{% endif %}
+{% endblock %}

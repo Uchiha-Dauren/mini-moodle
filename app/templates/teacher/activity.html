@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% block title %}{{ activity.title }} · Дәптер{% endblock %}
+{% block content %}
+<div class="head">
+  <a class="back" href="/teacher/courses/{{ course.id }}?tab=activities">{{ course.name }}</a>
+  <h1>{{ activity.title }}</h1>
+  <p class="muted">{{ m.kind(activity) }} {{ activity.week }}-апта · мерзімі: {{ activity.due|day }} · максимум {{ activity.max_score }}</p>
+</div>
+<p class="prose">{{ activity.description }}</p>
+{{ m.groups(course.groups, group, '') }}
+{% if students %}
+<form method="post" action="/teacher/activities/{{ activity.id }}?group={{ group.id }}">
+  {{ m.token(csrf) }}
+  <div class="scroll"><table>
+    <thead><tr><th>Студент</th><th>Жұмысы</th><th>Баға</th><th>Пікір</th></tr></thead>
+    <tbody>{% for s in students %}{% set w = works.get(s.id) %}
+    <tr><td>{{ s.full_name }}</td>
+      <td>{% if w and w.submitted_at %}
+        <span class="state {{ 'overdue' if w.is_late else 'sent' }}">{{ w.submitted_at.strftime('%d.%m %H:%M') }}{{ ', кеш' if w.is_late }}</span>
+        {% if w.file_name %}<br><a href="/teacher/works/{{ w.id }}/file">{{ w.file_name }}</a>{% endif %}
+        {% if w.text %}<p class="prose small">{{ w.text }}</p>{% endif %}
+        {% else %}<span class="muted">Жібермеген</span>{% endif %}</td>
+      <td><input class="grade" name="score_{{ s.id }}" type="number" min="0" max="{{ activity.max_score }}" step="any" value="{{ w.score|num if w and w.score is not none else '' }}" aria-label="{{ s.full_name }}, баға"></td>
+      <td><input name="comment_{{ s.id }}" value="{{ w.comment if w else '' }}" aria-label="{{ s.full_name }}, пікір"></td></tr>
+    {% endfor %}</tbody>
+  </table></div>
+  <button>Бағаларды сақтау</button>
+</form>
+{% else %}<p class="muted">Бұл топта студент жоқ.</p>{% endif %}
+{% endblock %}

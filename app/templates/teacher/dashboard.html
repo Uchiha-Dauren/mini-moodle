@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Менің пәндерім · Дәптер{% endblock %}
+{% block content %}
+<div class="head"><h1>Менің пәндерім</h1></div>
+<div class="cards">
+  {% for c in cards %}
+  <a class="card" href="/teacher/courses/{{ c.course.id }}">
+    <h3>{{ c.course.name }}</h3>
+    <p class="muted">{{ c.course.groups|map(attribute='name')|join(', ') or 'Топ қосылмаған' }}</p>
+    <dl>
+      <div><dt>Тексерілмеген жұмыс</dt><dd class="red">{{ c.waiting }}</dd></div>
+      <div><dt>Тапсырма</dt><dd>{{ c.course.activities|length }}</dd></div>
+    </dl>
+  </a>
+  {% else %}<p class="muted">Сізге пән әлі тағайындалмаған.</p>{% endfor %}
+</div>
+{% endblock %}
